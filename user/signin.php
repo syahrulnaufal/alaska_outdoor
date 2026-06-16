@@ -1,4 +1,5 @@
 <?php
+session_start();
 require_once '../koneksi.php';
 
 $message = '';
@@ -64,8 +65,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt = $conn->prepare("INSERT INTO users (nama_lengkap, whatsapp, email, password, foto_identitas, role) VALUES (?, ?, ?, ?, ?, 'pelanggan')");
                     $stmt->execute([$fullName, $whatsapp, $email, $hashedPassword, $foto_identitas]);
 
-                    $message = 'Pendaftaran berhasil! Silakan masuk.';
-                    $message_type = 'success';
+                    $_SESSION['success_msg'] = 'Pendaftaran berhasil! Silakan masuk.';
+                    header("Location: login.php");
+                    exit();
                 } catch (PDOException $e) {
                     $message = 'Terjadi kesalahan database: ' . $e->getMessage();
                     $message_type = 'error';
@@ -143,7 +145,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1 uppercase tracking-wide" for="password">Kata Sandi</label>
 <div class="relative">
 <span class="material-symbols-outlined absolute left-3 top-1/2 transform -translate-y-1/2 text-secondary" style="font-variation-settings: 'FILL' 0;">lock</span>
-<input class="w-full pl-10 pr-4 py-3 bg-surface border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all" id="password" name="password" placeholder="••••••••" required type="password"/>
+<input class="w-full pl-10 pr-12 py-3 bg-surface border border-outline-variant rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all" id="password" name="password" placeholder="••••••••" required type="password"/>
+<button type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center" onclick="togglePassword('password', 'eye-icon-signin')">
+<span class="material-symbols-outlined text-secondary" id="eye-icon-signin">visibility</span>
+</button>
 </div>
 </div>
 </div>
@@ -163,11 +168,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <div class="flex text-body-md text-secondary justify-center">
 <label class="relative cursor-pointer bg-surface-container-lowest rounded-md font-medium text-primary hover:text-primary-container focus-within:outline-none" for="file-upload">
 <span>Unggah file</span>
-<input class="sr-only" id="file-upload" name="file_upload" required type="file"/>
+<input class="sr-only" id="file-upload" name="file_upload" required type="file" onchange="previewImage(event)"/>
 </label>
 <p class="pl-1">atau seret dan lepas</p>
 </div>
 <p class="font-label-sm text-[12px] text-secondary-fixed-dim">PNG, JPG up to 5MB</p>
+<img id="image-preview" src="#" alt="Preview" class="hidden mt-4 mx-auto max-h-40 rounded-lg object-contain shadow-sm border border-outline-variant/30" />
 </div>
 </div>
 </div>
@@ -210,4 +216,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <a class="text-secondary-fixed-dim font-label-sm text-label-sm hover:text-on-secondary-container transition-colors opacity-80 hover:opacity-100" href="#">Bantuan</a>
 </nav>
 </footer>
+<script>
+function togglePassword(inputId, iconId) {
+    const input = document.getElementById(inputId);
+    const icon = document.getElementById(iconId);
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+    } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+    }
+}
+</script>
 </body></html>

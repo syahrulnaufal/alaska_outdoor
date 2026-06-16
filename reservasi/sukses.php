@@ -11,7 +11,7 @@ $kode_transaksi = isset($_SESSION['last_transaction_code']) ? $_SESSION['last_tr
 // Fallback or debug mode
 if (empty($kode_transaksi)) {
     // If no code, redirect to index
-    header("Location: ../index.html");
+    header("Location: ../index.php");
     exit();
 }
 
@@ -27,7 +27,7 @@ try {
     $transaksi = $stmt->fetch();
     
     if (!$transaksi) {
-        header("Location: ../index.html");
+        header("Location: ../index.php");
         exit();
     }
 } catch (PDOException $e) {
@@ -270,7 +270,7 @@ if (!empty($tanggal_mulai) && !empty($tanggal_selesai)) {
 <span class="material-symbols-outlined" data-icon="download">download</span>
                             Cetak Tanda Terima
                         </button>
-<a class="w-full py-4 px-6 bg-transparent border-2 border-primary text-primary font-headline-md text-body-md rounded-lg hover:bg-surface-container transition-all flex items-center justify-center gap-2" href="../index.html">
+<a class="w-full py-4 px-6 bg-transparent border-2 border-primary text-primary font-headline-md text-body-md rounded-lg hover:bg-surface-container transition-all flex items-center justify-center gap-2" href="../index.php">
 <span class="material-symbols-outlined" data-icon="explore">explore</span>
                             Kembali ke Beranda
                         </a>

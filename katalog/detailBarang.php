@@ -4,7 +4,7 @@ require_once '../koneksi.php';
 
 $id_produk = isset($_GET['id']) ? intval($_GET['id']) : 0;
 if ($id_produk <= 0) {
-    header("Location: ../index.html");
+    header("Location: ../index.php");
     exit();
 }
 
@@ -14,7 +14,7 @@ try {
     $product = $stmt->fetch();
     
     if (!$product) {
-        header("Location: ../index.html");
+        header("Location: ../index.php");
         exit();
     }
 } catch (PDOException $e) {
@@ -56,13 +56,13 @@ $specs = json_decode($product['spesifikasi'], true) ?? [];
 <header class="bg-surface-container-lowest shadow-sm z-50 sticky top-0 full-width w-full">
 <div class="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-4 max-w-container-max mx-auto">
 <!-- Brand Logo -->
-<a class="font-display-lg text-xl font-bold text-primary dark:text-inverse-primary uppercase tracking-tight flex items-center gap-2" href="../index.html">
+<a class="font-display-lg text-xl font-bold text-primary dark:text-inverse-primary uppercase tracking-tight flex items-center gap-2" href="../index.php">
   <span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">landscape</span>
   Alaska Outdoor
 </a>
 <!-- Navigation Links (Desktop) -->
 <nav class="hidden md:flex items-center gap-8">
-  <a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="../index.html">Beranda</a>
+  <a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="../index.php">Beranda</a>
   <a class="font-body-md text-body-md text-primary font-bold border-b-2 border-primary pb-1" href="../user/tenda.php">Tenda</a>
   <a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="../user/tas.php">Tas Carrier</a>
   <a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="../user/alatmasak.php">Alat Masak</a>
@@ -74,8 +74,13 @@ $specs = json_decode($product['spesifikasi'], true) ?? [];
 <a href="../user/tas.php" class="text-on-surface-variant hover:text-primary transition-colors duration-200 p-2 rounded-full hover:bg-surface-container-highest scale-95 active:scale-90 transition-transform" aria-label="Shopping Cart">
 <span class="material-symbols-outlined">shopping_cart</span>
 </a>
-<a href="../user/profile.php" class="text-on-surface-variant hover:text-primary transition-colors duration-200 p-2 rounded-full hover:bg-surface-container-highest scale-95 active:scale-90 transition-transform" aria-label="User Profile">
-<span class="material-symbols-outlined">account_circle</span>
+<a href="../user/profile.php" class="flex items-center gap-2 pr-4 bg-surface-container-low border border-outline-variant/30 text-on-surface-variant hover:text-primary transition-colors duration-200 p-2 rounded-full hover:bg-surface-container-highest scale-95 active:scale-90 transition-transform" aria-label="User Profile">
+<?php if (isset($_SESSION['user_id'])): ?>
+    <img src="/alaska_outdoor/user/<?php echo htmlspecialchars($_SESSION['foto_identitas'] ?? ''); ?>" alt="Profile" class="w-8 h-8 rounded-full object-cover bg-surface-container" onerror="this.src='https://placehold.co/32/e8f5e9/2d6a4f?text=U'"/>
+    <span class="font-label-sm text-label-sm hidden sm:block truncate max-w-[100px] text-on-surface"><?php echo htmlspecialchars($_SESSION['nama_lengkap'] ?? ''); ?></span>
+<?php else: ?>
+    <span class="material-symbols-outlined filled p-1">account_circle</span>
+<?php endif; ?>
 </a>
 <button id="mobile-menu-btn" class="md:hidden text-primary p-2 focus:outline-none" aria-label="Menu">
 <span class="material-symbols-outlined">menu</span>
@@ -84,7 +89,7 @@ $specs = json_decode($product['spesifikasi'], true) ?? [];
 </div>
 <!-- Mobile Navigation Menu -->
 <div id="mobile-menu" class="hidden md:hidden bg-surface-container-lowest border-b border-outline-variant/30 px-4 py-4 space-y-3 shadow-md">
-    <a href="../index.html" class="block font-body-md text-body-md text-on-surface-variant hover:text-primary py-2 border-b border-outline-variant/10">Beranda</a>
+    <a href="../index.php" class="block font-body-md text-body-md text-on-surface-variant hover:text-primary py-2 border-b border-outline-variant/10">Beranda</a>
     <a href="../user/tenda.php" class="block font-body-md text-body-md text-primary font-bold py-2 border-b border-outline-variant/10">Tenda</a>
     <a href="../user/tas.php" class="block font-body-md text-body-md text-on-surface-variant hover:text-primary py-2 border-b border-outline-variant/10">Tas Carrier</a>
     <a href="../user/alatmasak.php" class="block font-body-md text-body-md text-on-surface-variant hover:text-primary py-2 border-b border-outline-variant/10">Alat Masak</a>
@@ -104,7 +109,7 @@ $specs = json_decode($product['spesifikasi'], true) ?? [];
 <main class="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 md:py-12">
 <!-- Breadcrumb -->
 <div class="flex items-center gap-2 text-surface-variant mb-6">
-<a class="text-on-surface-variant hover:text-primary transition-colors font-body-md text-body-md" href="../index.html">Beranda</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors font-body-md text-body-md" href="../index.php">Beranda</a>
 <span class="material-symbols-outlined text-sm">chevron_right</span>
 <a class="text-on-surface-variant hover:text-primary transition-colors font-body-md text-body-md" href="../user/<?php echo ($product['kategori'] == 'Tenda' ? 'tenda.php' : ($product['kategori'] == 'Tas Carrier' ? 'tas.php' : 'alatmasak.php')); ?>"><?php echo htmlspecialchars($product['kategori']); ?></a>
 <span class="material-symbols-outlined text-sm">chevron_right</span>

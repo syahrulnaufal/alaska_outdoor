@@ -12,7 +12,7 @@ $start_date = isset($_GET['start_date']) ? $_GET['start_date'] : '';
 $end_date = isset($_GET['end_date']) ? $_GET['end_date'] : '';
 
 if ($id_produk <= 0) {
-    header("Location: ../index.html");
+    header("Location: ../index.php");
     exit();
 }
 
@@ -22,7 +22,7 @@ try {
     $product = $stmt->fetch();
     
     if (!$product) {
-        header("Location: ../index.html");
+        header("Location: ../index.php");
         exit();
     }
 } catch (PDOException $e) {
@@ -240,12 +240,12 @@ $_SESSION['checkout'] = [
 <!-- TopAppBar - Suppressed for transactional checkout flow -->
 <header class="bg-surface dark:bg-inverse-surface text-primary dark:text-primary-fixed border-b border-outline-variant dark:border-outline shadow-sm dark:shadow-none w-full sticky top-0 z-50">
 <div class="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-unit max-w-container-max mx-auto">
-<a class="font-display-lg text-xl font-bold text-primary dark:text-inverse-primary uppercase tracking-tight flex items-center gap-2" href="../index.html">
+<a class="font-display-lg text-xl font-bold text-primary dark:text-inverse-primary uppercase tracking-tight flex items-center gap-2" href="../index.php">
 <span class="material-symbols-outlined icon-fill text-3xl">landscape</span>
                 Alaska Outdoor
             </a>
 <div class="flex items-center gap-4">
-<button class="scale-95 active:opacity-80 transition-all text-on-surface-variant hover:text-primary" onclick="window.location.href='../index.html'">
+<button class="scale-95 active:opacity-80 transition-all text-on-surface-variant hover:text-primary" onclick="window.location.href='../index.php'">
 <span class="material-symbols-outlined">close</span>
 </button>
 </div>

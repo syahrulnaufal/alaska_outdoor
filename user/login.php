@@ -11,6 +11,12 @@ if (isset($_SESSION['user_id'])) {
 $message = '';
 $message_type = '';
 
+if (isset($_SESSION['success_msg'])) {
+    $message = $_SESSION['success_msg'];
+    $message_type = 'success';
+    unset($_SESSION['success_msg']);
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
@@ -30,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['nama_lengkap'] = $user['nama_lengkap'];
                 $_SESSION['email'] = $user['email'];
                 $_SESSION['role'] = $user['role'];
+                $_SESSION['foto_identitas'] = $user['foto_identitas'];
 
                 // Redirect to profile page
                 header("Location: profile.php");
@@ -116,6 +123,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <span class="material-symbols-outlined text-outline text-[20px]" data-icon="lock">lock</span>
 </div>
 <input class="block w-full pl-10 pr-10 py-3 border border-outline-variant rounded-lg bg-surface focus:ring-2 focus:ring-primary focus:border-primary font-body-md text-body-md text-on-surface transition-colors placeholder-outline" id="password" name="password" placeholder="••••••••" required="" type="password"/>
+<button type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center" onclick="togglePassword('password', 'eye-icon-login')">
+<span class="material-symbols-outlined text-outline text-[20px]" id="eye-icon-login">visibility</span>
+</button>
 </div>
 </div>
 <!-- Sign In Button -->
@@ -151,5 +161,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </div>
 </div>
 </main>
+<script>
+function togglePassword(inputId, iconId) {
+    const input = document.getElementById(inputId);
+    const icon = document.getElementById(iconId);
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+    } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+    }
+}
+</script>
 </body>
 </html>

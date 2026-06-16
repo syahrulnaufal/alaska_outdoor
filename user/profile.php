@@ -16,13 +16,76 @@ try {
     $stmt->execute([$user_id]);
     $user = $stmt->fetch();
     if (!$user) {
-        // Session invalid
         session_destroy();
         header("Location: login.php");
         exit();
     }
+    
+    if ($user['role'] === 'admin') {
+        header("Location: ../admin/index.php");
+        exit();
+    }
 } catch (PDOException $e) {
     die("Kesalahan database: " . $e->getMessage());
+}
+
+$msg = '';
+$msg_type = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_profile'])) {
+    $nama = trim($_POST['nama_lengkap'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $whatsapp = trim($_POST['whatsapp'] ?? '');
+    
+    try {
+        $updateStmt = $conn->prepare("UPDATE users SET nama_lengkap=?, email=?, whatsapp=? WHERE id_user=?");
+        $updateStmt->execute([$nama, $email, $whatsapp, $user_id]);
+        $msg = "Profil berhasil diperbarui!";
+        $msg_type = 'success';
+        
+        // Refresh user data
+        $stmt->execute([$user_id]);
+        $user = $stmt->fetch();
+    } catch (PDOException $e) {
+        $msg = "Gagal memperbarui profil: " . $e->getMessage();
+        $msg_type = 'error';
+    }
+}
+
+// Get transaction history for this user (latest 5 for preview)
+try {
+    $stmt = $conn->prepare("
+        SELECT t.*, p.nama_barang, p.gambar, p.kategori
+        FROM transaksi t
+        JOIN produk p ON t.id_produk = p.id_produk
+        WHERE t.id_user = ?
+        ORDER BY t.created_at DESC
+        LIMIT 5
+    ");
+    $stmt->execute([$user_id]);
+    $riwayat = $stmt->fetchAll();
+} catch (PDOException $e) {
+    $riwayat = [];
+}
+
+// Count total sewa transactions
+try {
+    $stmt = $conn->prepare("SELECT COUNT(*) as total FROM transaksi WHERE id_user = ?");
+    $stmt->execute([$user_id]);
+    $total_transaksi = $stmt->fetch()['total'];
+} catch (PDOException $e) {
+    $total_transaksi = 0;
+}
+
+// Helper: map status to label, color
+function getStatusStyle(string $status, string $tipe): array {
+    return match($status) {
+        'pending'      => ['label' => 'PENDING',      'class' => 'bg-yellow-100 text-yellow-800'],
+        'dikonfirmasi' => ['label' => 'AKTIF',        'class' => 'bg-primary-container text-on-primary-container'],
+        'selesai'      => ['label' => 'SELESAI',      'class' => 'bg-surface-container-high text-secondary'],
+        'dibatalkan'   => ['label' => 'DIBATALKAN',   'class' => 'bg-red-100 text-red-700'],
+        default        => ['label' => strtoupper($status), 'class' => 'bg-surface-container-high text-secondary'],
+    };
 }
 ?>
 <!DOCTYPE html>
@@ -46,13 +109,13 @@ try {
 <header class="bg-surface-container-lowest shadow-sm z-50 sticky top-0 full-width w-full">
 <div class="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-4 max-w-container-max mx-auto">
 <!-- Brand Logo -->
-<a class="font-display-lg text-xl font-bold text-primary dark:text-inverse-primary uppercase tracking-tight flex items-center gap-2" href="../index.html">
+<a class="font-display-lg text-xl font-bold text-primary dark:text-inverse-primary uppercase tracking-tight flex items-center gap-2" href="../index.php">
   <span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">landscape</span>
   Alaska Outdoor
 </a>
 <!-- Navigation Links (Desktop) -->
 <nav class="hidden md:flex items-center gap-8">
-  <a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="../index.html">Beranda</a>
+  <a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="../index.php">Beranda</a>
   <a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="tenda.php">Tenda</a>
   <a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="tas.php">Tas Carrier</a>
   <a class="font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="alatmasak.php">Alat Masak</a>
@@ -64,8 +127,13 @@ try {
 <a href="tas.php" class="text-on-surface-variant hover:text-primary transition-colors duration-200 p-2 rounded-full hover:bg-surface-container-highest scale-95 active:scale-90 transition-transform" aria-label="Shopping Cart">
 <span class="material-symbols-outlined">shopping_cart</span>
 </a>
-<a href="profile.php" class="text-primary hover:text-primary-container transition-colors duration-200 p-2 rounded-full hover:bg-surface-container-highest scale-95 active:scale-90 transition-transform" aria-label="User Profile">
-<span class="material-symbols-outlined filled">account_circle</span>
+<a href="profile.php" class="flex items-center gap-2 text-primary hover:text-primary-container transition-colors duration-200 p-1 pr-3 rounded-full hover:bg-surface-container-highest scale-95 active:scale-90 transition-transform bg-surface-container-low border border-outline-variant/30" aria-label="User Profile">
+<?php if (isset($_SESSION['user_id'])): ?>
+    <img src="/alaska_outdoor/user/<?php echo htmlspecialchars($_SESSION['foto_identitas'] ?? ''); ?>" alt="Profile" class="w-8 h-8 rounded-full object-cover bg-surface-container" onerror="this.src='https://placehold.co/32/e8f5e9/2d6a4f?text=U'"/>
+    <span class="font-label-sm text-label-sm hidden sm:block truncate max-w-[100px] text-on-surface"><?php echo htmlspecialchars($_SESSION['nama_lengkap'] ?? ''); ?></span>
+<?php else: ?>
+    <span class="material-symbols-outlined filled p-1">account_circle</span>
+<?php endif; ?>
 </a>
 <button id="mobile-menu-btn" class="md:hidden text-primary p-2 focus:outline-none" aria-label="Menu">
 <span class="material-symbols-outlined">menu</span>
@@ -74,7 +142,7 @@ try {
 </div>
 <!-- Mobile Navigation Menu -->
 <div id="mobile-menu" class="hidden md:hidden bg-surface-container-lowest border-b border-outline-variant/30 px-4 py-4 space-y-3 shadow-md">
-    <a href="../index.html" class="block font-body-md text-body-md text-on-surface-variant hover:text-primary py-2 border-b border-outline-variant/10">Beranda</a>
+    <a href="../index.php" class="block font-body-md text-body-md text-on-surface-variant hover:text-primary py-2 border-b border-outline-variant/10">Beranda</a>
     <a href="tenda.php" class="block font-body-md text-body-md text-on-surface-variant hover:text-primary py-2 border-b border-outline-variant/10">Tenda</a>
     <a href="tas.php" class="block font-body-md text-body-md text-on-surface-variant hover:text-primary py-2 border-b border-outline-variant/10">Tas Carrier</a>
     <a href="alatmasak.php" class="block font-body-md text-body-md text-on-surface-variant hover:text-primary py-2 border-b border-outline-variant/10">Alat Masak</a>
@@ -91,6 +159,15 @@ try {
     });
 </script>
 <main class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 md:py-12 space-y-8">
+
+<?php if ($msg): ?>
+<div class="rounded-xl px-5 py-4 mb-4 flex items-center gap-3 text-sm font-medium
+            <?php echo $msg_type === 'success' ? 'bg-green-50 text-green-800 border border-green-200' : 'bg-red-50 text-red-800 border border-red-200'; ?>">
+    <span class="material-symbols-outlined text-[20px]"><?php echo $msg_type === 'success' ? 'check_circle' : 'error'; ?></span>
+    <?php echo htmlspecialchars($msg); ?>
+</div>
+<?php endif; ?>
+
 <!-- Profile Header Section -->
 <section class="bg-surface-container-lowest rounded-xl shadow-sm p-6 md:p-8 flex flex-col md:flex-row items-center md:items-start gap-6 border border-surface-container-low">
 <div class="relative group">
@@ -106,9 +183,14 @@ try {
 </div>
 <p class="font-body-md text-body-md text-secondary mb-1"><?php echo htmlspecialchars($user['email']); ?></p>
 <p class="font-body-md text-body-md text-secondary text-sm mb-4">No. WhatsApp: <?php echo htmlspecialchars($user['whatsapp']); ?></p>
-<a href="logout.php" class="inline-flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 px-4 py-2 rounded-lg font-label-sm text-label-sm uppercase transition-colors">
-    <span class="material-symbols-outlined text-[18px]">logout</span> KELUAR
-</a>
+<div class="flex gap-2 justify-center md:justify-start">
+    <button onclick="document.getElementById('editProfileModal').classList.remove('hidden')" class="inline-flex items-center gap-2 bg-primary-container text-on-primary-container px-4 py-2 rounded-lg font-label-sm text-label-sm uppercase transition-colors">
+        <span class="material-symbols-outlined text-[18px]">edit</span> EDIT PROFIL
+    </button>
+    <a href="logout.php" class="inline-flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 px-4 py-2 rounded-lg font-label-sm text-label-sm uppercase transition-colors">
+        <span class="material-symbols-outlined text-[18px]">logout</span> KELUAR
+    </a>
+</div>
 </div>
 <div class="flex gap-4 w-full md:w-auto mt-4 md:mt-0">
 <div class="bg-tertiary-fixed text-on-tertiary-fixed px-6 py-4 rounded-xl flex-1 md:flex-none text-center shadow-sm">
@@ -116,8 +198,8 @@ try {
 <p class="font-display-lg-mobile text-display-lg-mobile">2,450</p>
 </div>
 <div class="bg-surface-container px-6 py-4 rounded-xl flex-1 md:flex-none text-center shadow-sm">
-<p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">TOTAL SEWA</p>
-<p class="font-display-lg-mobile text-display-lg-mobile text-on-surface">14</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase mb-1">TOTAL TRANSAKSI</p>
+<p class="font-display-lg-mobile text-display-lg-mobile text-on-surface"><?php echo $total_transaksi; ?></p>
 </div>
 </div>
 </section>
@@ -166,72 +248,102 @@ try {
 <div class="lg:col-span-2 space-y-8">
 <section>
 <div class="flex justify-between items-center mb-6">
-<h2 class="font-headline-md text-headline-md text-on-surface text-2xl">Riwayat Penyewaan</h2>
-<button class="text-secondary hover:text-primary font-body-md text-body-md flex items-center gap-1">
-                            Saring <span class="material-symbols-outlined text-sm">filter_list</span>
-</button>
+<h2 class="font-headline-md text-headline-md text-on-surface text-2xl">Riwayat Pesanan</h2>
+<span class="text-secondary font-body-md text-body-md"><?php echo count($riwayat); ?> pesanan terakhir</span>
 </div>
 <div class="space-y-4">
-<!-- Active Rental -->
-<div class="bg-surface-container-lowest rounded-xl shadow-sm border-l-4 border-primary p-4 md:p-6 flex flex-col md:flex-row gap-4 md:items-center hover:shadow-md transition-shadow">
-<img alt="Tent Rental" class="w-20 h-20 rounded-lg object-cover bg-surface-container" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCEkBWTdW7x1l0-KtOAAGNMD6cx2hr3hej1eBfh560bX_PAG420XMwhEN4V8kwvssbksJ3igJ-delfKxngsPjtBhBPCTrZpP1_oIyYkEifj5wyv8HqkV1zrS9NHyglmepM16tF6TDtWSlzyNchbHBbEnkAORh_lagZtf0ZQe61wkdP7GAJZrLNQQSrF89wvvpqq_uz7zniXyHqijrynX9-PXiRAB9-QWvz9HlSdNiCUK_3-yKyIG8gFCxtbmKulJg0lhoEBQZScttZd"/>
-<div class="flex-1">
-<div class="flex justify-between items-start mb-1">
-<h3 class="font-body-lg text-body-lg font-semibold text-on-surface">Alpine Ridge 2-Person Tent</h3>
-<span class="bg-primary-container text-on-primary-container px-2 py-1 rounded font-label-sm text-label-sm uppercase whitespace-nowrap">AKTIF</span>
+<?php if (empty($riwayat)): ?>
+<!-- Empty State -->
+<div class="bg-surface-container-lowest rounded-xl border border-surface-container-low p-10 flex flex-col items-center justify-center text-center">
+    <span class="material-symbols-outlined text-5xl text-outline mb-4">shopping_bag</span>
+    <h3 class="font-headline-md text-headline-md text-on-surface mb-2">Belum Ada Pesanan</h3>
+    <p class="font-body-md text-body-md text-secondary mb-6">Anda belum pernah melakukan pemesanan. Mulai jelajahi perlengkapan outdoor kami!</p>
+    <a href="../index.php" class="bg-primary text-on-primary px-6 py-3 rounded-lg font-label-sm text-label-sm uppercase hover:bg-primary-container transition-colors">Jelajahi Sekarang</a>
 </div>
-<p class="font-body-md text-body-md text-secondary text-sm mb-2">Oct 12 - Oct 15, 2023</p>
-<div class="flex gap-2">
-<span class="bg-surface-container-low text-on-surface-variant px-2 py-1 rounded font-label-sm text-label-sm">Pesanan #RNT-8902</span>
+<?php else: ?>
+<?php foreach ($riwayat as $item):
+    $style = getStatusStyle($item['status'], $item['tipe_transaksi']);
+    $isActive = ($item['status'] === 'dikonfirmasi');
+    $cardBorder = $isActive ? 'border-l-4 border-primary' : 'border border-surface-container-low';
+    $cardOpacity = ($item['status'] === 'selesai' || $item['status'] === 'dibatalkan') ? 'opacity-90' : '';
+    // Format tanggal
+    $tgl_mulai = '';
+    $tgl_selesai = '';
+    if (!empty($item['tanggal_mulai'])) {
+        $tgl_mulai = (new DateTime($item['tanggal_mulai']))->format('M j, Y');
+    }
+    if (!empty($item['tanggal_selesai'])) {
+        $tgl_selesai = (new DateTime($item['tanggal_selesai']))->format('M j, Y');
+    }
+    $tgl_display = ($item['tipe_transaksi'] === 'sewa' && $tgl_mulai)
+        ? $tgl_mulai . ' – ' . $tgl_selesai
+        : 'Pembelian • ' . (new DateTime($item['created_at']))->format('M j, Y');
+    // Gambar produk — jika URL eksternal pakai langsung, jika path lokal tambah prefix '../'
+    if (!empty($item['gambar'])) {
+        $gambar = (str_starts_with($item['gambar'], 'http://') || str_starts_with($item['gambar'], 'https://'))
+            ? $item['gambar']
+            : '../' . ltrim($item['gambar'], '/');
+    } else {
+        $gambar = 'https://placehold.co/80x80/e8f5e9/2d6a4f?text=Produk';
+    }
+?>
+<div class="bg-surface-container-lowest rounded-xl shadow-sm <?php echo $cardBorder; ?> p-4 md:p-6 flex flex-col md:flex-row gap-4 md:items-center hover:shadow-md transition-shadow <?php echo $cardOpacity; ?>">
+    <img
+        alt="<?php echo htmlspecialchars($item['nama_barang']); ?>"
+        class="w-20 h-20 rounded-lg object-cover bg-surface-container flex-shrink-0"
+        src="<?php echo htmlspecialchars($gambar); ?>"
+        onerror="this.src='https://placehold.co/80x80/e8f5e9/2d6a4f?text=Produk'"
+    />
+    <div class="flex-1 min-w-0">
+        <div class="flex justify-between items-start mb-1 gap-2">
+            <h3 class="font-body-lg text-body-lg font-semibold text-on-surface truncate">
+                <?php echo htmlspecialchars($item['nama_barang']); ?>
+            </h3>
+            <span class="<?php echo $style['class']; ?> px-2 py-1 rounded font-label-sm text-label-sm uppercase whitespace-nowrap flex-shrink-0">
+                <?php echo $style['label']; ?>
+            </span>
+        </div>
+        <p class="font-body-md text-body-md text-secondary text-sm mb-2"><?php echo $tgl_display; ?></p>
+        <div class="flex flex-wrap gap-2">
+            <span class="bg-surface-container-low text-on-surface-variant px-2 py-1 rounded font-label-sm text-label-sm">
+                Pesanan #<?php echo htmlspecialchars($item['kode_transaksi']); ?>
+            </span>
+            <span class="bg-surface-container-low text-on-surface-variant px-2 py-1 rounded font-label-sm text-label-sm capitalize">
+                <?php echo $item['tipe_transaksi'] === 'sewa' ? 'Sewa' : 'Beli'; ?>
+            </span>
+            <span class="bg-surface-container-low text-on-surface-variant px-2 py-1 rounded font-label-sm text-label-sm">
+                Rp <?php echo number_format($item['total_harga'], 0, ',', '.'); ?>
+            </span>
+        </div>
+    </div>
+    <?php if ($isActive): ?>
+    <div class="flex md:flex-col gap-2 mt-2 md:mt-0 flex-shrink-0">
+        <a href="pengembalian.php?kode=<?php echo urlencode($item['kode_transaksi']); ?>"
+           class="flex-1 md:flex-none bg-primary text-on-primary hover:bg-primary-container px-4 py-2 rounded-lg font-label-sm text-label-sm transition-colors text-center flex items-center justify-center gap-1 whitespace-nowrap">
+            <span class="material-symbols-outlined text-[16px]">assignment_return</span>
+            Kembalikan
+        </a>
+        <button class="flex-1 md:flex-none border border-outline hover:bg-surface-container-low text-on-surface px-4 py-2 rounded-lg font-label-sm text-label-sm transition-colors text-center">
+            Detail
+        </button>
+    </div>
+    <?php else: ?>
+    <div class="mt-2 md:mt-0 flex-shrink-0">
+        <a href="../katalog/detailBarang.php?id=<?php echo $item['id_produk']; ?>" class="text-primary hover:text-primary-fixed-dim font-label-sm text-label-sm flex items-center gap-1 uppercase">
+            <?php echo $item['tipe_transaksi'] === 'sewa' ? 'Sewa Lagi' : 'Lihat Produk'; ?>
+            <span class="material-symbols-outlined text-[16px]"><?php echo $item['tipe_transaksi'] === 'sewa' ? 'refresh' : 'arrow_forward'; ?></span>
+        </a>
+    </div>
+    <?php endif; ?>
 </div>
+<?php endforeach; ?>
+<?php endif; ?>
 </div>
-<div class="flex md:flex-col gap-2 mt-2 md:mt-0">
-<button class="flex-1 md:flex-none bg-surface-container-high hover:bg-surface-container-highest text-on-surface px-4 py-2 rounded-lg font-label-sm text-label-sm transition-colors text-center">Perpanjang</button>
-<button class="flex-1 md:flex-none border border-outline hover:bg-surface-container-low text-on-surface px-4 py-2 rounded-lg font-label-sm text-label-sm transition-colors text-center">Detail</button>
-</div>
-</div>
-<!-- Past Rental 1 -->
-<div class="bg-surface-container-lowest rounded-xl shadow-sm border border-surface-container-low p-4 md:p-6 flex flex-col md:flex-row gap-4 md:items-center hover:shadow-md transition-shadow opacity-90">
-<img alt="Backpack Rental" class="w-20 h-20 rounded-lg object-cover bg-surface-container" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDcRR7ILWpE0Y-kJT_8TazrdLPOv-X68EJWwzCmDPcnHqukFUXDCrkgaHkNoO7V9QY6lvSz57E48E23qi3fdmSRL1vO_ZFUbdvNjO6ZpdPbiW6giAtEzUltVydFzDfNn9wGfM8ILkDAFA3dn5lBEyKviwgVTmm8hXkkMwPLaos2jZIbtheDUR_FJQiypAyd0TcUQEYV5P-cbzhTLl7fRaP53WuIurG5athhSGrBWcOFUGE6kWgJvfIp31BILdIZpo04r67rQdx-aUJr"/>
-<div class="flex-1">
-<div class="flex justify-between items-start mb-1">
-<h3 class="font-body-lg text-body-lg font-semibold text-on-surface">Summit Pro 65L Backpack</h3>
-<span class="bg-surface-container-high text-secondary px-2 py-1 rounded font-label-sm text-label-sm uppercase whitespace-nowrap">DIKEMBALIKAN</span>
-</div>
-<p class="font-body-md text-body-md text-secondary text-sm mb-2">Sep 05 - Sep 08, 2023</p>
-<div class="flex gap-2">
-<span class="bg-surface-container-low text-on-surface-variant px-2 py-1 rounded font-label-sm text-label-sm">Pesanan #RNT-8441</span>
-</div>
-</div>
-<div class="mt-2 md:mt-0 flex justify-end">
-<button class="text-primary hover:text-primary-fixed-dim font-label-sm text-label-sm flex items-center gap-1 uppercase">
-                                     Sewa Lagi <span class="material-symbols-outlined text-[16px]">refresh</span>
-</button>
-</div>
-</div>
-<!-- Past Rental 2 -->
-<div class="bg-surface-container-lowest rounded-xl shadow-sm border border-surface-container-low p-4 md:p-6 flex flex-col md:flex-row gap-4 md:items-center hover:shadow-md transition-shadow opacity-90">
-<img alt="Stove Rental" class="w-20 h-20 rounded-lg object-cover bg-surface-container" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDfUrhY8h55XChRHbdbsISD9bkZ7lDwM5_2SJNFW59ny9Yf4lE6WA0FiOPkwPGy0pI-foZLO276kiSLZ5Huov3Un06EZ63Z7JcaP4WvrayPM0cZE12SSsRTDVktcz6QhIeS0JxtFs6P9auuV58Z9vJyIKC9RflfNYXYXvCkbxA39j1H_iRcGJMxzhVuOXZuKbUBw8Pp1qvDMBN42xdiJfUrf0DbCwLpsTyKUYNVHVFZsQgFjK_DBATDA-dAmtdCIWBfKNIbESDt-xUQ"/>
-<div class="flex-1">
-<div class="flex justify-between items-start mb-1">
-<h3 class="font-body-lg text-body-lg font-semibold text-on-surface">Ultralight Camp Stove System</h3>
-<span class="bg-surface-container-high text-secondary px-2 py-1 rounded font-label-sm text-label-sm uppercase whitespace-nowrap">DIKEMBALIKAN</span>
-</div>
-<p class="font-body-md text-body-md text-secondary text-sm mb-2">Aug 12 - Aug 14, 2023</p>
-<div class="flex gap-2">
-<span class="bg-surface-container-low text-on-surface-variant px-2 py-1 rounded font-label-sm text-label-sm">Pesanan #RNT-7901</span>
-</div>
-</div>
-<div class="mt-2 md:mt-0 flex justify-end">
-<button class="text-primary hover:text-primary-fixed-dim font-label-sm text-label-sm flex items-center gap-1 uppercase">
-                                     Sewa Lagi <span class="material-symbols-outlined text-[16px]">refresh</span>
-</button>
-</div>
-</div>
-</div>
-<button class="w-full mt-6 py-3 text-center text-primary font-label-sm text-label-sm uppercase hover:bg-surface-container-low rounded-lg transition-colors border border-transparent hover:border-surface-container-high">
-                        LIHAT SEMUA RIWAYAT
-                    </button>
+<?php if ($total_transaksi > 5): ?>
+<a href="riwayat.php" class="block w-full mt-6 py-3 text-center text-primary font-label-sm text-label-sm uppercase hover:bg-surface-container-low rounded-lg transition-colors border border-transparent hover:border-surface-container-high">
+    LIHAT SEMUA RIWAYAT (<?php echo $total_transaksi; ?>)
+</a>
+<?php endif; ?>
 </section>
 </div>
 </div>
@@ -270,5 +382,39 @@ try {
             Profil
         </a>
 </nav>
+
+<!-- Edit Profile Modal -->
+<div id="editProfileModal" class="hidden fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
+    <div class="bg-surface-container-lowest rounded-xl shadow-lg w-full max-w-md p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-bold text-on-surface">Edit Profil</h2>
+            <button onclick="document.getElementById('editProfileModal').classList.add('hidden')" class="text-on-surface-variant hover:text-on-surface">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <form method="POST">
+            <input type="hidden" name="update_profile" value="1">
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Nama Lengkap</label>
+                    <input type="text" name="nama_lengkap" value="<?php echo htmlspecialchars($user['nama_lengkap']); ?>" class="w-full border border-outline-variant rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary outline-none bg-surface" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Email</label>
+                    <input type="email" name="email" value="<?php echo htmlspecialchars($user['email']); ?>" class="w-full border border-outline-variant rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary outline-none bg-surface" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">No. WhatsApp</label>
+                    <input type="text" name="whatsapp" value="<?php echo htmlspecialchars($user['whatsapp'] ?? ''); ?>" class="w-full border border-outline-variant rounded-lg px-3 py-2 focus:ring-2 focus:ring-primary outline-none bg-surface">
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="submit" class="flex-1 bg-primary text-on-primary py-2 rounded-lg font-medium hover:bg-primary-container transition-colors">Simpan</button>
+                    <button type="button" onclick="document.getElementById('editProfileModal').classList.add('hidden')" class="flex-1 bg-surface-container-high text-on-surface py-2 rounded-lg font-medium hover:bg-surface-container-highest transition-colors">Batal</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
 </body>
 </html>
