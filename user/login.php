@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <!-- Alert Banner -->
 <?php if (!empty($message)): ?>
-    <div class="w-full p-4 mb-6 rounded-lg text-sm bg-red-50 text-red-800 border border-red-200">
+    <div class="w-full p-4 mb-6 rounded-lg text-sm <?php echo $message_type === 'success' ? 'bg-green-50 text-green-800 border border-green-200' : 'bg-red-50 text-red-800 border border-red-200'; ?>">
         <?php echo htmlspecialchars($message); ?>
     </div>
 <?php endif; ?>

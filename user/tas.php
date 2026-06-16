@@ -88,9 +88,9 @@ try {
         }
     });
 </script>
-<div class="flex flex-1 overflow-hidden w-full">
+<div class="flex flex-1 w-full">
 <!-- SideNavBar -->
-<aside class="hidden md:flex flex-col gap-4 p-margin-desktop h-full w-64 border-r border-outline-variant bg-surface-container-low shrink-0 overflow-y-auto sticky top-[72px]">
+<aside class="hidden md:flex flex-col gap-4 p-margin-desktop w-64 border-r border-outline-variant bg-surface-container-low shrink-0">
 <!-- Header section of sidebar -->
 <div class="mb-6">
 <h2 class="font-headline-md text-headline-md text-on-surface mb-1">Inventori</h2>
@@ -171,7 +171,7 @@ try {
 </div>
 </aside>
 <!-- Main Content Area -->
-<main class="flex-1 p-margin-mobile md:p-margin-desktop overflow-y-auto pb-24 bg-surface">
+<main class="flex-1 p-margin-mobile md:p-margin-desktop pb-24 bg-surface">
 <!-- Page Header -->
 <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4 border-b border-surface-variant pb-6">
 <div>
@@ -196,9 +196,9 @@ try {
 <div class="relative h-64 overflow-hidden">
 <img alt="<?php echo htmlspecialchars($p['nama_barang']); ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" src="<?php echo htmlspecialchars($p['gambar']); ?>">
 <div class="absolute top-4 left-4 flex gap-2">
-<span class="bg-primary-container text-on-primary-fixed px-2 py-1 rounded text-xs font-semibold shadow-sm flex items-center gap-1">
-<span class="w-2 h-2 rounded-full bg-primary-fixed-dim"></span> <?php echo $p['stok'] > 0 ? 'Tersedia' : 'Habis'; ?>
-                            </span>
+<span class="<?php echo $p['stok'] > 0 ? 'bg-green-600 text-white' : 'bg-red-600 text-white'; ?> px-2 py-1 rounded text-xs font-semibold shadow-sm flex items-center gap-1">
+<span class="w-2 h-2 rounded-full <?php echo $p['stok'] > 0 ? 'bg-green-300' : 'bg-red-300'; ?>"></span> <?php echo $p['stok'] > 0 ? 'Tersedia' : 'Habis'; ?>
+</span>
 </div>
 <?php if (!empty($kapasitas)): ?>
 <div class="absolute top-4 right-4">
@@ -217,12 +217,21 @@ try {
 <span class="font-label-sm text-label-sm text-on-surface-variant">/ MALAM</span>
 </div>
 <div class="flex gap-3">
+<?php if ($p['stok'] > 0): ?>
 <a href="../katalog/detailBarang.php?id=<?php echo $p['id_produk']; ?>&action=sewa" class="flex-1 bg-primary hover:bg-primary-container hover:text-on-primary-container text-on-primary font-label-sm text-label-sm py-3 rounded-lg flex items-center justify-center gap-2 transition-colors">
 <span class="material-symbols-outlined text-[18px]">event_available</span> Sewa
 </a>
 <a href="../katalog/detailBarang.php?id=<?php echo $p['id_produk']; ?>&action=beli" class="flex-1 border-2 border-outline hover:border-primary hover:text-primary text-on-surface font-label-sm text-label-sm py-3 rounded-lg flex items-center justify-center gap-2 transition-colors">
                                     Beli
 </a>
+<?php else: ?>
+<span class="flex-1 bg-surface-variant text-on-surface-variant font-label-sm text-label-sm py-3 rounded-lg flex items-center justify-center gap-2 opacity-70 cursor-not-allowed">
+<span class="material-symbols-outlined text-[18px]">event_busy</span> Habis
+</span>
+<span class="flex-1 border-2 border-outline text-on-surface-variant font-label-sm text-label-sm py-3 rounded-lg flex items-center justify-center gap-2 opacity-70 cursor-not-allowed">
+Habis
+</span>
+<?php endif; ?>
 </div>
 </div>
 </div>

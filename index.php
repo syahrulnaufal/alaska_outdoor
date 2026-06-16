@@ -149,10 +149,12 @@ $produk_list = $stmt->fetchAll();
 <div class="absolute top-4 left-4 flex gap-2">
 <span class="bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm px-2 py-1 rounded-[4px]"><?php echo htmlspecialchars($p['kategori']); ?></span>
 <?php if ($p['stok'] > 0): ?>
-<span class="bg-surface text-on-surface font-label-sm text-label-sm px-2 py-1 rounded-[4px] shadow-sm">Tersedia (<?php echo $p['stok']; ?>)</span>
+<span class="bg-green-600 text-white font-label-sm text-label-sm px-2 py-1 rounded-[4px] shadow-sm flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-green-300"></span> Tersedia (<?php echo $p['stok']; ?>)
+</span>
 <?php else: ?>
-<span class="bg-surface text-on-surface font-label-sm text-label-sm px-2 py-1 rounded-[4px] shadow-sm flex items-center gap-1">
-<span class="w-2 h-2 rounded-full bg-error"></span> Kosong
+<span class="bg-red-600 text-white font-label-sm text-label-sm px-2 py-1 rounded-[4px] shadow-sm flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-red-300"></span> Habis
 </span>
 <?php endif; ?>
 </div>
@@ -166,9 +168,15 @@ $produk_list = $stmt->fetchAll();
     Rp <?php echo number_format($p['harga_sewa'], 0, ',', '.'); ?> <span class="text-on-surface-variant font-normal text-sm">/ hari</span>
 </div>
 </div>
+<?php if ($p['stok'] > 0): ?>
 <a href="katalog/detailBarang.php?id=<?php echo $p['id_produk']; ?>" class="w-full bg-primary text-on-primary hover:bg-primary-container font-label-sm text-label-sm px-4 py-3 rounded-lg transition-colors border border-transparent text-center block font-bold">
 Lihat Detail
 </a>
+<?php else: ?>
+<span class="w-full bg-surface-variant text-on-surface-variant font-label-sm text-label-sm px-4 py-3 rounded-lg border border-transparent text-center block font-bold opacity-70 cursor-not-allowed">
+Stok Habis
+</span>
+<?php endif; ?>
 </div>
 </article>
 <?php endforeach; ?>

@@ -228,5 +228,17 @@ function togglePassword(inputId, iconId) {
         icon.textContent = 'visibility';
     }
 }
+
+function previewImage(event) {
+    const reader = new FileReader();
+    reader.onload = function(){
+        const output = document.getElementById('image-preview');
+        output.src = reader.result;
+        output.classList.remove('hidden');
+    };
+    if (event.target.files && event.target.files[0]) {
+        reader.readAsDataURL(event.target.files[0]);
+    }
+}
 </script>
 </body></html>

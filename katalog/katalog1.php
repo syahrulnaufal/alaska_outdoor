@@ -154,7 +154,7 @@ try {
 </script>
 <div class="flex flex-1 overflow-hidden w-full">
 <!-- SideNavBar -->
-<aside class="hidden md:flex flex-col gap-4 p-margin-desktop h-[calc(100vh-80px)] w-64 border-r border-outline-variant bg-surface-container-low shrink-0 overflow-y-auto sticky top-[80px]">
+<aside class="hidden md:flex flex-col gap-4 p-margin-desktop w-64 border-r border-outline-variant bg-surface-container-low shrink-0">
 <!-- Header section of sidebar -->
 <div class="mb-6">
 <h2 class="font-headline-md text-headline-md text-on-surface mb-1">Inventori</h2>
@@ -251,7 +251,9 @@ try {
 <article class="group bg-surface-container-lowest rounded-xl shadow-[0_4px_20px_-4px_rgba(94,94,94,0.1)] hover:shadow-[0_12px_24px_-8px_rgba(94,94,94,0.15)] transition-all duration-300 flex flex-col border border-surface-container-highest">
 <div class="card-img-container rounded-t-xl h-56 relative bg-surface-container-low flex items-center justify-center p-4">
 <div class="absolute top-4 left-4 z-10 flex gap-2">
-<span class="bg-primary-container text-on-primary-container font-label-sm text-label-sm px-2 py-1 rounded"><?php echo $p['stok'] > 0 ? 'Tersedia' : 'Habis'; ?></span>
+<span class="<?php echo $p['stok'] > 0 ? 'bg-green-600 text-white' : 'bg-red-600 text-white'; ?> px-2 py-1 rounded text-xs font-semibold shadow-sm flex items-center gap-1">
+<span class="w-2 h-2 rounded-full <?php echo $p['stok'] > 0 ? 'bg-green-300' : 'bg-red-300'; ?>"></span> <?php echo $p['stok'] > 0 ? 'Tersedia' : 'Habis'; ?>
+</span>
 <?php if (!empty($kapasitas)): ?>
 <span class="bg-surface/80 backdrop-blur text-on-surface font-label-sm text-label-sm px-2 py-1 rounded"><?php echo htmlspecialchars($kapasitas); ?></span>
 <?php endif; ?>
@@ -268,12 +270,21 @@ try {
 </div>
 </div>
 <div class="flex gap-3">
+<?php if ($p['stok'] > 0): ?>
 <a href="detailBarang.php?id=<?php echo $p['id_produk']; ?>&action=sewa" class="flex-grow bg-primary hover:bg-primary-fixed-variant text-on-primary font-body-md text-body-md font-semibold py-3 rounded-lg transition-colors flex justify-center items-center gap-2">
 <span class="material-symbols-outlined text-[20px]">calendar_add_on</span> Sewa
 </a>
 <a href="detailBarang.php?id=<?php echo $p['id_produk']; ?>&action=beli" class="flex-grow border-2 border-primary text-primary hover:bg-primary-container hover:border-primary-container font-body-md text-body-md font-semibold py-3 rounded-lg transition-colors flex justify-center items-center gap-2">
 Beli
 </a>
+<?php else: ?>
+<span class="flex-grow bg-surface-variant text-on-surface-variant font-body-md text-body-md font-semibold py-3 rounded-lg flex justify-center items-center gap-2 opacity-70 cursor-not-allowed">
+<span class="material-symbols-outlined text-[20px]">event_busy</span> Habis
+</span>
+<span class="flex-grow border-2 border-outline text-on-surface-variant font-body-md text-body-md font-semibold py-3 rounded-lg flex justify-center items-center gap-2 opacity-70 cursor-not-allowed">
+Habis
+</span>
+<?php endif; ?>
 </div>
 </div>
 </article>
